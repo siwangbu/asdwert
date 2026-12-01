@@ -467,8 +467,7 @@ var rule = {
 
     lazy: $js.toString(() => {
         let apiList = [
-            "https://api.52xiaobai.cn/api/parse.php?token=370fe70016a4d4a233826a7b68f4cc77&url=",
-            "http://jiexi.fc8001.top/leZNmbHdSceTrNsR.php?url=",            
+            "http://jiexi.fc8001.top/leZNmbHdSceTrNsR.php?url=",
             "http://149.104.6.155:10001/?id=qq&url=",
             "http://149.104.6.155:10001/?id=tg&url="
         ];
