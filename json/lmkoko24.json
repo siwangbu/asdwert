@@ -185,16 +185,27 @@
             "api": "https://gh-proxy.org/https://github.com/siwangbu/asdwert/blob/main/py/%E5%92%95%E5%99%9C%E5%92%95%E5%99%9C.py"
         },
         {
-            "key": "山楂",
-            "name": "影探[💖4K]",
-            "type": 3,
-            "api": "https://gh-proxy.org/https://github.com/siwangbu/asdwert/blob/main/py/%E5%BD%B1%E6%8E%A2.py"
-        },
-        {
             "key": "橘子",
             "name": "橘汁[💖4K]",
             "type": 3,
             "api": "https://gh-proxy.org/https://github.com/siwangbu/asdwert/blob/main/py/%E6%A9%98%E6%B1%81%E8%A7%86%E9%A2%91.py"
+        },
+        {
+            "key": "山楂",
+            "name": "山楂[💖4K]",
+            "type": 3,
+            "api": "https://gh-proxy.org/https://github.com/siwangbu/asdwert/blob/main/py/%E5%B1%B1%E6%A5%82.py"
+        },
+        {
+            "key": "cs臻彩",
+            "name": "极影[💖4K]",
+            "type": 3,
+            "api": "https://gh-proxy.org/https://github.com/siwangbu/asdwert/blob/main/js/AppYsV2.js",
+            "searchable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "changeable": 1,
+            "ext": "http://cmsyun2.qijiyun.vip/api.php/app/"
         },
         {
             "key": "高清点播",
@@ -1514,7 +1525,7 @@
         {
             "name": "通用🍉",
             "type": 1,
-            "url": "http://jiexi.fc8001.top/leZNmbHdSceTrNsR.php?url="
+            "url": "http://jiexi.fc8001.top/FEzSVmNFIYSPnrNQ.php?url="
         },
         {
             "name": "蓝光",
