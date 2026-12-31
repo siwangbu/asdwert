@@ -10,14 +10,12 @@ var rule = {
     url: 'fyclass',
     filter_url: '',
 
-    // 解析接口配置
+    // 解析接口配置（保留第二个文件原有）
     parse_url: [
-        "https://wfapi.top/api/?key=GXuCdjOhrnYPuUnNOm&url=",
-        "http://149.104.6.155:10001/?id=qq&url=",
-        "http://149.104.6.155:10001/?id=tg&url="
+        "https://coffee.1ljx.com/api/?4k&key=02dfa98e-14ed-43bb-919d-7feabea65312&url="
     ],
 
-    // 屏蔽地址
+    // 屏蔽地址（保留第二个文件原有）
     blocked_urls: [],
 
     headers: {
@@ -25,12 +23,12 @@ var rule = {
     },
     timeout: 5000,
     cate_exclude: '会员|游戏|全部',
-    class_name: '🎀4k少儿&🎀4k电视剧&🎀4k电影&🎀4k短剧&🎀4k综艺🎀4k&动漫&🎀4k纪录片',
+    class_name: '🎀4K少儿&🎀4K电视剧&🎀4K电影&🎀4K短剧&🎀4K综艺&🎀4K动漫&🎀4K纪录片',
     class_url: 'child&tv&movie&mini_series&variety&cartoon&doco',
     limit: 20,
     play_parse: true,
 
-    // 解析系统
+    // 解析系统（完全保留第二个文件原有）
     lazy: $js.toString(() => {
         let parseIndex = 0;
         let targetUrl = '';
@@ -96,7 +94,7 @@ var rule = {
                         parse: 0,
                         url: data.url,
                         jx: 0,
-                        danmaku: ''
+                        danmaku: 'http://127.0.0.1:9978/proxy?do=danmu&site=js&url=' + targetUrl
                     };
                 } else {
                     log('解析接口 ' + (index + 1) + ' 返回数据无效，尝试下一个');

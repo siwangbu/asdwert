@@ -2,7 +2,8 @@ var rule = {
     title: '百忙无果[官]',
     host: 'https://pianku.api.mgtv.com',
     homeUrl: '',
-    searchUrl: 'https://mobileso.bz.mgtv.com/msite/search/v2?q=**&pn=fypage&pc=10',
+    // searchUrl 仅占位（q/pn 会在 搜索 中重新解析并生成带签名的 v2 请求）
+    searchUrl: 'https://mobileso.bz.mgtv.com/pc/search/v2?q=**&pn=fypage&pc=10',
     detailUrl: 'https://pcweb.api.mgtv.com/episode/list?page=1&size=50&video_id=fyid',
     searchable: 2,
     quickSearch: 0,
@@ -12,17 +13,15 @@ var rule = {
     filter_url: 'year={{fl.year or "all"}}&sort={{fl.sort or "all"}}&chargeInfo={{fl.chargeInfo or "all"}}',
 
     // 屏蔽地址
-    blocked_urls: [
-
-    ],
+    blocked_urls: [],
 
     headers: {
         'User-Agent': 'PC_UA'
     },
     timeout: 5000,
 
-    class_name: '🎀4k少儿&🎀4k电视剧&🎀4k电影&🎀4k综艺&🎀4k动漫&🎀4k纪录片&🎀4k教育',
-    class_url: '10&2&3&1&50&51&115&10',
+    class_name: '🎀4K少儿&🎀4K电视剧&🎀4K电影&🎀4K综艺&🎀4K动漫&🎀4K纪录片&🎀4K教育',
+    class_url: '10&2&3&1&50&51&115',
 
     filter: {
         "1": [{
@@ -467,9 +466,7 @@ var rule = {
 
     lazy: $js.toString(() => {
         let apiList = [
-            "https://wfapi.top/api/?key=GXuCdjOhrnYPuUnNOm&url=",
-            "http://149.104.6.155:10001/?id=qq&url=",
-            "http://149.104.6.155:10001/?id=tg&url="
+            "http://jiexi.fc8001.top/13813835775.php?url="
         ];
 
         let videoUrl = input.split("?")[0];
@@ -494,7 +491,7 @@ var rule = {
                 let response = fetch(api, {
                     method: 'get',
                     headers: {
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+                        'User-Agent': 'okhttp/3.14.9'
                     }
                 });
                 let data = JSON.parse(response);
@@ -645,69 +642,252 @@ var rule = {
         }).join("#");
         setResult(d);
     }),
-
     搜索: $js.toString(() => {
         fetch_params.headers.Referer = "https://www.mgtv.com";
         fetch_params.headers["User-Agent"] = MOBILE_UA;
-        let searchUrl = input;
-        let searchMatch = searchUrl.match(/q=([^&]+)/);
-        let searchKeyword = searchMatch ? decodeURIComponent(searchMatch[1]) : "";
         let d = [];
-        let html = request(input);
-        let json = JSON.parse(html);
         let filterKeywords = ["新闻", "教育", "生活", "娱乐", "音乐"];
         let filterTitleKeywords = ["《", "解说", "预告", "匿杀", "靳东日记", "泰语", "眼福不浅", "越南语", "花絮", "番外", "独家", "阿拉伯"];
-        json.data.contents.forEach(function(data) {
-            if (data.type && data.type == 'media') {
-                let item = data.data[0];
-                if (item.source === "imgo") {
-                    let title = item.title.replace(/<B>|<\/B>/g, '');
+
+        // ── 签名辅助全部内联（drpy2 打平 eval 时全局函数不可见）──
+        // 算法逆向自官网 pcweb-6.8.18 模块1304: 参数按 key 字典序排序 → qs 序列化(encodeURI) → MD5(盐+串+盐)
+        let MGTV_SALT = 'xHAa3YZflWLogZUOzl';
+
+        function _md5(s) {
+            function L(a, b) {
+                return (a << b) | (a >>> (32 - b));
+            }
+
+            function K(x, y) {
+                var l = (x & 0xFFFF) + (y & 0xFFFF),
+                    m = (x >> 16) + (y >> 16) + (l >> 16);
+                return (m << 16) | (l & 0xFFFF);
+            }
+
+            function q(f, a, b, x, s, t) {
+                return K(L(K(K(a, f), K(x, t)), s), b);
+            }
+
+            function F(a, b, c, d, x, s, t) {
+                return q((b & c) | (~b & d), a, b, x, s, t);
+            }
+
+            function G(a, b, c, d, x, s, t) {
+                return q((b & d) | (c & ~d), a, b, x, s, t);
+            }
+
+            function H(a, b, c, d, x, s, t) {
+                return q(b ^ c ^ d, a, b, x, s, t);
+            }
+
+            function I(a, b, c, d, x, s, t) {
+                return q(c ^ (b | ~d), a, b, x, s, t);
+            }
+
+            function toWords(str) {
+                var w = [],
+                    i, n = str.length;
+                for (i = 0; i < n * 8; i += 8) w[i >> 5] |= (str.charCodeAt(i / 8) & 0xFF) << (i % 32);
+                return w;
+            }
+
+            function hex(x) {
+                var s = '',
+                    i;
+                for (i = 0; i < 4; i++) s += ('0' + ((x >> (i * 8)) & 0xFF).toString(16)).slice(-2);
+                return s;
+            }
+            var bytes = unescape(encodeURIComponent(s));
+            var x = toWords(bytes),
+                n = bytes.length * 8,
+                a = 1732584193,
+                b = -271733879,
+                c = -1732584194,
+                dd = 271733878,
+                i;
+            x[n >> 5] |= 0x80 << (n % 32);
+            x[(((n + 64) >>> 9) << 4) + 14] = n;
+            for (i = 0; i < x.length; i += 16) {
+                var oa = a,
+                    ob = b,
+                    oc = c,
+                    od = dd;
+                a = F(a, b, c, dd, x[i], 7, -680876936);
+                dd = F(dd, a, b, c, x[i + 1], 12, -389564586);
+                c = F(c, dd, a, b, x[i + 2], 17, 606105819);
+                b = F(b, c, dd, a, x[i + 3], 22, -1044525330);
+                a = F(a, b, c, dd, x[i + 4], 7, -176418897);
+                dd = F(dd, a, b, c, x[i + 5], 12, 1200080426);
+                c = F(c, dd, a, b, x[i + 6], 17, -1473231341);
+                b = F(b, c, dd, a, x[i + 7], 22, -45705983);
+                a = F(a, b, c, dd, x[i + 8], 7, 1770035416);
+                dd = F(dd, a, b, c, x[i + 9], 12, -1958414417);
+                c = F(c, dd, a, b, x[i + 10], 17, -42063);
+                b = F(b, c, dd, a, x[i + 11], 22, -1990404162);
+                a = F(a, b, c, dd, x[i + 12], 7, 1804603682);
+                dd = F(dd, a, b, c, x[i + 13], 12, -40341101);
+                c = F(c, dd, a, b, x[i + 14], 17, -1502002290);
+                b = F(b, c, dd, a, x[i + 15], 22, 1236535329);
+                a = G(a, b, c, dd, x[i + 1], 5, -165796510);
+                dd = G(dd, a, b, c, x[i + 6], 9, -1069501632);
+                c = G(c, dd, a, b, x[i + 11], 14, 643717713);
+                b = G(b, c, dd, a, x[i], 20, -373897302);
+                a = G(a, b, c, dd, x[i + 5], 5, -701558691);
+                dd = G(dd, a, b, c, x[i + 10], 9, 38016083);
+                c = G(c, dd, a, b, x[i + 15], 14, -660478335);
+                b = G(b, c, dd, a, x[i + 4], 20, -405537848);
+                a = G(a, b, c, dd, x[i + 9], 5, 568446438);
+                dd = G(dd, a, b, c, x[i + 14], 9, -1019803690);
+                c = G(c, dd, a, b, x[i + 3], 14, -187363961);
+                b = G(b, c, dd, a, x[i + 8], 20, 1163531501);
+                a = G(a, b, c, dd, x[i + 13], 5, -1444681467);
+                dd = G(dd, a, b, c, x[i + 2], 9, -51403784);
+                c = G(c, dd, a, b, x[i + 7], 14, 1735328473);
+                b = G(b, c, dd, a, x[i + 12], 20, -1926607734);
+                a = H(a, b, c, dd, x[i + 5], 4, -378558);
+                dd = H(dd, a, b, c, x[i + 8], 11, -2022574463);
+                c = H(c, dd, a, b, x[i + 11], 16, 1839030562);
+                b = H(b, c, dd, a, x[i + 14], 23, -35309556);
+                a = H(a, b, c, dd, x[i + 1], 4, -1530992060);
+                dd = H(dd, a, b, c, x[i + 4], 11, 1272893353);
+                c = H(c, dd, a, b, x[i + 7], 16, -155497632);
+                b = H(b, c, dd, a, x[i + 10], 23, -1094730640);
+                a = H(a, b, c, dd, x[i + 13], 4, 681279174);
+                dd = H(dd, a, b, c, x[i], 11, -358537222);
+                c = H(c, dd, a, b, x[i + 3], 16, -722521979);
+                b = H(b, c, dd, a, x[i + 6], 23, 76029189);
+                a = H(a, b, c, dd, x[i + 9], 4, -640364487);
+                dd = H(dd, a, b, c, x[i + 12], 11, -421815835);
+                c = H(c, dd, a, b, x[i + 15], 16, 530742520);
+                b = H(b, c, dd, a, x[i + 2], 23, -995338651);
+                a = I(a, b, c, dd, x[i], 6, -198630844);
+                dd = I(dd, a, b, c, x[i + 7], 10, 1126891415);
+                c = I(c, dd, a, b, x[i + 14], 15, -1416354905);
+                b = I(b, c, dd, a, x[i + 5], 21, -57434055);
+                a = I(a, b, c, dd, x[i + 12], 6, 1700485571);
+                dd = I(dd, a, b, c, x[i + 3], 10, -1894986606);
+                c = I(c, dd, a, b, x[i + 10], 15, -1051523);
+                b = I(b, c, dd, a, x[i + 1], 21, -2054922799);
+                a = I(a, b, c, dd, x[i + 8], 6, 1873313359);
+                dd = I(dd, a, b, c, x[i + 15], 10, -30611744);
+                c = I(c, dd, a, b, x[i + 6], 15, -1560198380);
+                b = I(b, c, dd, a, x[i + 13], 21, 1309151649);
+                a = I(a, b, c, dd, x[i + 4], 6, -145523070);
+                dd = I(dd, a, b, c, x[i + 11], 10, -1120210379);
+                c = I(c, dd, a, b, x[i + 2], 15, 718787259);
+                b = I(b, c, dd, a, x[i + 9], 21, -343485551);
+                a = K(a, oa);
+                b = K(b, ob);
+                c = K(c, oc);
+                dd = K(dd, od);
+            }
+            return hex(a) + hex(b) + hex(c) + hex(dd);
+        }
+
+        function _uuid() {
+            return 'xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                var r = Math.random() * 16 | 0;
+                return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+            });
+        }
+
+        function _signedUrl(q, pn) {
+            var params = {
+                allowedRC: '1',
+                src: 'mgtv',
+                did: 'cf03b95969454cb6bcb388762459354d',
+                timestamp: new Date().toISOString().replace(/\.\d{3}Z/, 'Z'),
+                signVersion: '1',
+                signNonce: _uuid(),
+                q: q,
+                pn: String(pn),
+                pc: '10',
+                corr: '1',
+                _support: '10000000'
+            };
+            var keys = Object.keys(params).sort(function(a, b) {
+                return a.localeCompare(b);
+            });
+            var qs = keys.map(function(k) {
+                return k + '=' + encodeURI(String(params[k]));
+            }).join('&');
+            return 'https://mobileso.bz.mgtv.com/pc/search/v2?' + qs + '&signature=' + _md5(MGTV_SALT + qs + MGTV_SALT);
+        }
+
+        // ── 从占位 searchUrl 解析关键词和页码，重新生成带签名的 v2 请求 ──
+        let searchKeyword = '';
+        try {
+            searchKeyword = decodeURIComponent((input.match(/[?&]q=([^&]*)/) || [])[1] || '');
+        } catch (e) {
+            searchKeyword = (input.match(/[?&]q=([^&]*)/) || [])[1] || '';
+        }
+        let pg = (input.match(/[?&]pn=(\d+)/) || [])[1] || '1';
+
+        let html = request(_signedUrl(searchKeyword, pg));
+        let json = JSON.parse(html);
+
+        if (json.data && json.data.contents) {
+            json.data.contents.forEach(function(data) {
+                let d0 = data.data;
+                if (!d0 || typeof d0 !== 'object' || Array.isArray(d0)) return;
+                // 剧集/综艺可能按年份分多组（yearList），逐组作为独立结果
+                let cards = (d0.yearList && d0.yearList.length) ? d0.yearList : [d0];
+                cards.forEach(function(item) {
+                    let title = (item.hitTitle || item.title || '').replace(/<[^>]+>/g, '');
                     if (searchKeyword && !title.toLowerCase().includes(searchKeyword.toLowerCase())) {
                         return;
                     }
-                    let shouldFilterTitle = false;
                     if (filterTitleKeywords && filterTitleKeywords.length > 0) {
                         for (let i = 0; i < filterTitleKeywords.length; i++) {
                             if (title.includes(filterTitleKeywords[i])) {
-                                shouldFilterTitle = true;
                                 log("过滤掉标题包含'" + filterTitleKeywords[i] + "'的资源: " + title);
-                                break;
+                                return;
                             }
                         }
                     }
-                    if (shouldFilterTitle) {
-                        return;
+                    // desc 兼容 字符串数组 / {label,text}对象数组 两种格式
+                    let descArr = [];
+                    if (Array.isArray(item.desc)) {
+                        item.desc.forEach(function(x) {
+                            if (typeof x === 'string') descArr.push(x);
+                            else descArr.push((x.label ? x.label + ':' : '') + (x.text || ''));
+                        });
                     }
-                    let typeInfo = item.desc && item.desc.length > 0 ? item.desc[0] : "";
-                    let shouldFilterType = false;
+                    let typeInfo = descArr.length > 0 ? descArr[0] : "";
                     if (filterKeywords && filterKeywords.length > 0) {
                         for (let i = 0; i < filterKeywords.length; i++) {
                             if (typeInfo.includes(filterKeywords[i])) {
-                                shouldFilterType = true;
                                 log("过滤掉类型为'" + filterKeywords[i] + "'的资源: " + title + " | 类型: " + typeInfo);
-                                break;
+                                return;
                             }
                         }
                     }
-                    if (shouldFilterType) {
-                        return;
+                    // 只保留芒果自家源（imgo），qq 等外链源在二级无法解析
+                    let vid = '';
+                    let src = (item.sourceList && item.sourceList.length) ? item.sourceList[0] : null;
+                    if (src) {
+                        if (src.source !== 'imgo') return;
+                        vid = src.vid ? String(src.vid) : '';
+                    } else if (item.vid) {
+                        vid = String(item.vid);
                     }
-                    let fyclass = '';
-                    try {
-                        fyclass = item.rpt.match(/idx=(.*?)&/)[1] + '$';
-                    } catch (e) {
-                        log(e.message);
+                    // vid 缺失时从播放页 url(/b/cid/vid.html) 兜底提取
+                    if (!vid) {
+                        let pageUrl = (src && src.url) || item.url || '';
+                        let m = String(pageUrl).match(/\/b\/\d+\/(\d+)\.html/);
+                        if (m) vid = m[1];
                     }
+                    if (!vid || !title) return;
                     d.push({
                         title: title,
-                        img: item.img || '',
+                        img: item.pic || '',
                         content: '',
-                        desc: item.desc.join(','),
-                        url: fyclass + item.url.match(/.*\/(.*?)\.html/)[1]
+                        desc: descArr.join(','),
+                        url: vid
                     });
-                }
-            }
-        });
+                });
+            });
+        }
         if (d.length === 0) {
             log("搜索'" + searchKeyword + "'后，根据过滤条件（类型：" + (filterKeywords.length > 0 ? filterKeywords.join("、") : "无") + "，标题：" + (filterTitleKeywords.length > 0 ? filterTitleKeywords.join("、") : "无") + "）过滤，没有找到匹配的资源");
         } else {
@@ -715,4 +895,5 @@ var rule = {
         }
         setResult(d);
     })
+
 };
